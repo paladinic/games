@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Snake</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0d0d0d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+      color: #fff;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* ── Overlay screens ── */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      background: rgba(13, 13, 13, 0.82);
+      backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+
+    #overlay.hidden { display: none; }
+
+    .ov-icon  { font-size: 3.5rem; line-height: 1; }
+    .ov-title { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+    .ov-sub   { font-size: 0.85rem; color: #6b7280; letter-spacing: 0.05em; text-transform: uppercase; }
+    .ov-score { font-size: 1.1rem; color: #a78bfa; }
+
+    .ov-btn {
+      margin-top: 0.5rem;
+      padding: 0.65rem 2rem;
+      background: #7c3aed;
+      border: none;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 20px rgba(124,58,237,0.5);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .ov-btn:hover { transform: scale(1.04); box-shadow: 0 0 30px rgba(124,58,237,0.7); }
+    .ov-btn:active { transform: scale(0.97); }
+
+    /* ── HUD ── */
+    #hud {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 1.2rem;
+      font-size: 0.8rem;
+      color: #6b7280;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    #hud span { color: #a78bfa; font-weight: 700; font-size: 1rem; }
+
+    /* ── D-pad (touch) ── */
+    #dpad {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 5;
+    }
+    #dpad.visible { display: flex; }
+    .dpad-row { display: flex; gap: 4px; }
+    .dpad-btn {
+      width: 48px; height: 48px;
+      background: rgba(124,58,237,0.25);
+      border: 1px solid rgba(124,58,237,0.5);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.1s;
+    }
+    .dpad-btn:active { background: rgba(124,58,237,0.6); }
+  </style>
+</head>
+<body>
+
+  <!-- HUD -->
+  <div id="hud">
+    Score <span id="score-val">0</span>
+    &nbsp;&nbsp;&nbsp;
+    Best &nbsp;<span id="best-val">0</span>
+  </div>
+
+  <!-- Canvas -->
+  <canvas id="canvas"></canvas>
+
+  <!-- Overlay -->
+  <div id="overlay">
+    <div class="ov-icon">🐍</div>
+    <div class="ov-title">Neon Snake</div>
+    <div class="ov-sub">Arrow keys or WASD</div>
+    <div id="ov-score" class="ov-score" style="display:none;"></div>
+    <button class="ov-btn" id="ov-btn">Play</button>
+  </div>
+
+  <!-- D-Pad for touch -->
+  <div id="dpad">
+    <div class="dpad-row">
+      <div class="dpad-btn" data-dir="UP">↑</div>
+    </div>
+    <div class="dpad-row">
+      <div class="dpad-btn" data-dir="LEFT">←</div>
+      <div class="dpad-btn" data-dir="DOWN">↓</div>
+      <div class="dpad-btn" data-dir="RIGHT">→</div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    /* ── Config ── */
+    const CELL      = 20;       // px per grid cell
+    const FPS_BASE  = 9;        // ticks per second at start
+    const FPS_MAX   = 18;
+    const GLOW_SNAKE = '#7c3aed';
+    const GLOW_FOOD  = '#f59e0b';
+
+    /* ── State ── */
+    let cols, rows, canvas, ctx;
+    let snake, dir, nextDir, food;
+    let score, best = 0, gameRunning = false;
+    let lastTick = 0, tickInterval;
+    let touchStartX, touchStartY;
+
+    /* ── Setup ── */
+    function setup() {
+      canvas = document.getElementById('canvas');
+      ctx    = canvas.getContext('2d');
+      resize();
+      window.addEventListener('resize', resize);
+      window.addEventListener('keydown', onKey);
+      document.getElementById('ov-btn').addEventListener('click', startGame);
+      setupTouch();
+      setupDpad();
+      drawIdle();
+    }
+
+    function resize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // snap to grid
+      cols = Math.floor(w / CELL);
+      rows = Math.floor(h / CELL);
+      canvas.width  = cols * CELL;
+      canvas.height = rows * CELL;
+      canvas.style.width  = canvas.width  + 'px';
+      canvas.style.height = canvas.height + 'px';
+      if (gameRunning) placeFood();
+    }
+
+    /* ── Game lifecycle ── */
+    function startGame() {
+      const mid = { x: Math.floor(cols / 2), y: Math.floor(rows / 2) };
+      snake    = [mid, { x: mid.x - 1, y: mid.y }, { x: mid.x - 2, y: mid.y }];
+      dir      = { x: 1, y: 0 };
+      nextDir  = { x: 1, y: 0 };
+      score    = 0;
+      gameRunning = true;
+      updateHUD();
+      placeFood();
+      hideOverlay();
+
+      // Show d-pad on touch devices
+      if (navigator.maxTouchPoints > 0) {
+        document.getElementById('dpad').classList.add('visible');
+      }
+
+      lastTick = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+      gameRunning = false;
+      if (score > best) best = score;
+      document.getElementById('dpad').classList.remove('visible');
+      showOverlay(`💀 Game Over`, `Score: ${score}`, 'Play Again');
+    }
+
+    /* ── Main loop ── */
+    function loop(ts) {
+      if (!gameRunning) return;
+
+      tickInterval = Math.round(1000 / lerp(FPS_BASE, FPS_MAX, Math.min(score / 40, 1)));
+
+      if (ts - lastTick >= tickInterval) {
+        lastTick = ts;
+        tick();
+      }
+
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function tick() {
+      dir = { ...nextDir };
+
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      // Wrap walls
+      head.x = (head.x + cols) % cols;
+      head.y = (head.y + rows) % rows;
+
+      // Self collision
+      if (snake.some(s => s.x === head.x && s.y === head.y)) {
+        gameOver(); return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        updateHUD();
+        placeFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    /* ── Drawing ── */
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      drawFood();
+      drawSnake();
+    }
+
+    function drawIdle() {
+      ctx.clearRect(0, 0, canvas.width || window.innerWidth, canvas.height || window.innerHeight);
+      drawGrid();
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth   = 1;
+      for (let x = 0; x <= cols; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * CELL, 0);
+        ctx.lineTo(x * CELL, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= rows; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * CELL);
+        ctx.lineTo(canvas.width, y * CELL);
+        ctx.stroke();
+      }
+    }
+
+    function drawSnake() {
+      snake.forEach((seg, i) => {
+        const isHead = i === 0;
+        const t      = 1 - i / snake.length;   // 1 at head, ~0 at tail
+        const alpha  = 0.3 + t * 0.7;
+
+        // Glow
+        ctx.shadowBlur  = isHead ? 20 : 10;
+        ctx.shadowColor = GLOW_SNAKE;
+
+        ctx.fillStyle = isHead
+          ? `rgba(167, 139, 250, ${alpha})`
+          : `rgba(124, 58, 237, ${alpha})`;
+
+        const pad = isHead ? 2 : 3;
+        roundRect(
+          ctx,
+          seg.x * CELL + pad,
+          seg.y * CELL + pad,
+          CELL - pad * 2,
+          CELL - pad * 2,
+          isHead ? 6 : 4
+        );
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+    }
+
+    function drawFood() {
+      const pulse = 0.7 + 0.3 * Math.sin(performance.now() / 200);
+      ctx.shadowBlur  = 18 * pulse;
+      ctx.shadowColor = GLOW_FOOD;
+      ctx.fillStyle   = `rgba(251, 191, 36, ${pulse})`;
+
+      const cx = food.x * CELL + CELL / 2;
+      const cy = food.y * CELL + CELL / 2;
+      const r  = (CELL / 2 - 3) * pulse;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    /* ── Helpers ── */
+    function placeFood() {
+      const free = [];
+      for (let x = 0; x < cols; x++)
+        for (let y = 0; y < rows; y++)
+          if (!snake.some(s => s.x === x && s.y === y))
+            free.push({ x, y });
+      food = free[Math.floor(Math.random() * free.length)];
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function updateHUD() {
+      document.getElementById('score-val').textContent = score;
+      document.getElementById('best-val').textContent  = Math.max(best, score);
+    }
+
+    /* ── Overlay ── */
+    function showOverlay(title, scoreLine, btnLabel) {
+      const el = document.getElementById('overlay');
+      el.querySelector('.ov-title').textContent = title;
+      const sc = document.getElementById('ov-score');
+      if (scoreLine) { sc.style.display = ''; sc.textContent = scoreLine; }
+      else sc.style.display = 'none';
+      document.getElementById('ov-btn').textContent = btnLabel;
+      el.classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      document.getElementById('overlay').classList.add('hidden');
+    }
+
+    /* ── Input ── */
+    const DIRS = {
+      ArrowUp:    { x:  0, y: -1 }, w: { x:  0, y: -1 },
+      ArrowDown:  { x:  0, y:  1 }, s: { x:  0, y:  1 },
+      ArrowLeft:  { x: -1, y:  0 }, a: { x: -1, y:  0 },
+      ArrowRight: { x:  1, y:  0 }, d: { x:  1, y:  0 },
+    };
+
+    function onKey(e) {
+      const d = DIRS[e.key] || DIRS[e.key.toLowerCase()];
+      if (!d) return;
+      e.preventDefault();
+      if (!gameRunning) { startGame(); return; }
+      setDir(d);
+    }
+
+    function setDir(d) {
+      // Ignore 180° reversal
+      if (d.x !== 0 && d.x === -dir.x) return;
+      if (d.y !== 0 && d.y === -dir.y) return;
+      nextDir = d;
+    }
+
+    function setupTouch() {
+      window.addEventListener('touchstart', e => {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      window.addEventListener('touchend', e => {
+        if (!gameRunning) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          setDir(dx > 0 ? { x: 1, y: 0 } : { x: -1, y: 0 });
+        } else {
+          setDir(dy > 0 ? { x: 0, y: 1 } : { x: 0, y: -1 });
+        }
+      }, { passive: true });
+    }
+
+    function setupDpad() {
+      const DPAD_MAP = {
+        UP:    { x:  0, y: -1 },
+        DOWN:  { x:  0, y:  1 },
+        LEFT:  { x: -1, y:  0 },
+        RIGHT: { x:  1, y:  0 },
+      };
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        btn.addEventListener('touchstart', e => {
+          e.stopPropagation();
+          e.preventDefault();
+          setDir(DPAD_MAP[btn.dataset.dir]);
+        }, { passive: false });
+      });
+    }
+
+    /* ── Boot ── */
+    setup();
+
+  })();
+  </script>
+</body>
+</html>

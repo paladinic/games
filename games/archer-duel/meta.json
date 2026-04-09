@@ -1,0 +1,7 @@
+{
+  "title": "Archer Duel",
+  "description": "1v1 hot-seat archery. Move up to 3 steps, shoot your arrow, and close in on your hidden opponent.",
+  "tags": ["3d", "turn-based", "multiplayer", "strategy", "three.js"],
+  "icon": "🏹",
+  "author": "vibe"
+}

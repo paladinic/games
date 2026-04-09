@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibe Games</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="assets/gallery.css" />
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar is-black" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+      <a class="navbar-item brand-title" href="/">
+        <span class="brand-icon">🕹️</span>
+        <span>Vibe Games</span>
+      </a>
+    </div>
+    <div class="navbar-menu">
+      <div class="navbar-end">
+        <div class="navbar-item">
+          <div class="field">
+            <div class="control has-icons-left">
+              <input id="search-input" class="input is-dark is-rounded" type="text" placeholder="Search games..." />
+              <span class="icon is-left">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <div id="tag-filters" class="tags"></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero is-black hero-banner">
+    <div class="hero-body">
+      <div class="container has-text-centered">
+        <h1 class="title is-1 hero-heading">Play Something.</h1>
+        <p class="subtitle is-5 has-text-grey-light">A collection of vibe-coded browser games.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="section gallery-section">
+    <div class="container">
+      <div id="stats" class="has-text-grey-light is-size-7 mb-4"></div>
+      <div id="game-grid" class="columns is-multiline is-variable is-4">
+        <!-- Cards injected by app.js -->
+      </div>
+      <div id="empty-state" class="has-text-centered py-6" style="display:none;">
+        <p class="has-text-grey is-size-5">No games found.</p>
+        <p class="has-text-grey-light is-size-7 mt-2">Add a game folder under <code>games/</code> and run <code>npm run manifest</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME MODAL -->
+  <div id="game-modal" class="modal">
+    <div class="modal-background" id="modal-bg"></div>
+    <div class="modal-content game-modal-content">
+      <iframe id="game-frame" src="" frameborder="0" allowfullscreen></iframe>
+    </div>
+    <button class="modal-close is-large" id="modal-close" aria-label="close"></button>
+  </div>
+
+  <script src="assets/gallery.js"></script>
+</body>
+</html>

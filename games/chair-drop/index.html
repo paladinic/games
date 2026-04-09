@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chair Drop</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0d0d0d;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+      color: #fff;
+      user-select: none;
+    }
+
+    canvas { display: block; }
+
+    /* ── HUD ── */
+    #hud {
+      position: fixed; top: 0; left: 0; right: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 1.2rem;
+      font-size: 0.75rem; color: #6b7280;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(13,13,13,0.7), transparent);
+    }
+    #hud .val { color: #a78bfa; font-weight: 700; font-size: 1rem; }
+    #hud .group { display: flex; flex-direction: column; gap: 2px; }
+    #hud .group.right { text-align: right; }
+
+    /* ── Hint bar ── */
+    #hint {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+      font-size: 0.75rem; color: #4b5563;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+
+    /* ── Overlay ── */
+    #overlay {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 0.9rem;
+      background: rgba(13,13,13,0.87);
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+    #overlay.hidden { display: none; }
+
+    .ov-icon  { font-size: 3.2rem; line-height: 1; }
+    .ov-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+    .ov-sub   { font-size: 0.82rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; }
+    .ov-stats { display: flex; gap: 2rem; margin-top: 0.3rem; }
+    .ov-stat  { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .ov-stat .lbl { font-size: 0.68rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; }
+    .ov-stat .num { font-size: 1.3rem; font-weight: 700; color: #a78bfa; }
+
+    .ov-btn {
+      margin-top: 0.5rem; padding: 0.65rem 2.2rem;
+      background: #7c3aed; border: none; border-radius: 999px;
+      color: #fff; font-size: 0.9rem; font-family: inherit;
+      font-weight: 700; cursor: pointer; letter-spacing: 0.04em;
+      box-shadow: 0 0 24px rgba(124,58,237,0.55);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .ov-btn:hover { transform: scale(1.05); box-shadow: 0 0 34px rgba(124,58,237,0.75); }
+    .ov-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+  <div id="hud">
+    <div class="group">
+      <span>Chairs</span>
+      <span class="val" id="score-val">0</span>
+    </div>
+    <div class="group right">
+      <span>Height</span>
+      <span class="val" id="height-val">0.0m</span>
+    </div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+  <div id="hint">space · click · tap to drop</div>
+
+  <div id="overlay">
+    <div class="ov-icon">🪑</div>
+    <div class="ov-title" id="ov-title">Chair Drop</div>
+    <div class="ov-sub" id="ov-sub">Stack them high. Don't let one fall.</div>
+    <div class="ov-stats" id="ov-stats" style="display:none">
+      <div class="ov-stat"><div class="lbl">Chairs</div><div class="num" id="stat-score">0</div></div>
+      <div class="ov-stat"><div class="lbl">Height</div><div class="num" id="stat-height">0m</div></div>
+      <div class="ov-stat"><div class="lbl">Best</div><div class="num" id="stat-best">0</div></div>
+    </div>
+    <button class="ov-btn" id="ov-btn">Play</button>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+  import * as THREE from 'three';
+  import * as CANNON from 'https://esm.sh/cannon-es@0.20.0';
+
+  // ── Config ─────────────────────────────────────────────────────────────
+  const CHAIR_HX    = 0.52;   // physics half-extents
+  const CHAIR_HY    = 0.45;
+  const CHAIR_HZ    = 0.45;
+  const PLATFORM_W  = 6.5;
+  const PLATFORM_D  = 6.5;
+  const PLATFORM_H  = 0.5;
+  const PLATFORM_TOP = 0;     // y of platform top surface
+  const SPAWN_ABOVE  = 7;     // how far above stack top to spawn
+  const SWING_AMP    = 2.6;   // swing amplitude (x axis)
+  const SWING_SPD_0  = 1.4;   // initial swing speed
+  const SWING_SPD_MAX= 3.2;   // max swing speed
+  const SETTLE_VEL   = 0.45;  // velocity threshold for "settled"
+  const SETTLE_TIME  = 0.65;  // seconds of stillness to count as placed
+  const DEATH_Y      = -7;    // any body below this → game over
+  const SWING_ROT_SPEED = 0.4;// slow Y rotation while swinging
+
+  const CHAIR_COLORS = [
+    0x7c3aed, 0x6d28d9, 0x8b5cf6,
+    0x4f46e5, 0xa855f7, 0x7e22ce, 0x5b21b6,
+  ];
+
+  // ── State ──────────────────────────────────────────────────────────────
+  let gameState  = 'idle';   // idle | playing | settling | gameover
+  let score      = 0;
+  let bestScore  = 0;
+  let stackTopY  = PLATFORM_TOP;
+  let swingT     = 0;
+  let swingRot   = 0;
+  let settleTimer= 0;
+
+  let placedBodies = [];   // CANNON.Body[]
+  let placedMeshes = [];   // THREE.Group[]
+  let swingObj     = null; // { mesh, body }
+  let dropBody     = null; // CANNON.Body  — currently falling
+  let dropMesh     = null; // THREE.Group
+
+  // ── Renderer ───────────────────────────────────────────────────────────
+  const canvas   = document.getElementById('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+  renderer.toneMapping        = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+
+  // ── Scene ──────────────────────────────────────────────────────────────
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0d0d0d);
+  scene.fog = new THREE.FogExp2(0x0d0d0d, 0.028);
+
+  // ── Camera ─────────────────────────────────────────────────────────────
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 300);
+  camera.position.set(0, 7, 16);
+  const camTarget    = new THREE.Vector3(0, 3, 0);
+  let   camTargetGoal = new THREE.Vector3(0, 3, 0);
+
+  // ── Lighting ───────────────────────────────────────────────────────────
+  scene.add(new THREE.AmbientLight(0xffffff, 0.12));
+
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(10, 25, 12);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left   = -20;
+  sun.shadow.camera.right  =  20;
+  sun.shadow.camera.top    =  80;
+  sun.shadow.camera.bottom = -5;
+  sun.shadow.camera.near   = 0.5;
+  sun.shadow.camera.far    = 150;
+  sun.shadow.bias = -0.001;
+  scene.add(sun);
+
+  const purplePoint = new THREE.PointLight(0x7c3aed, 4, 22);
+  purplePoint.position.set(0, 1.5, 0);
+  scene.add(purplePoint);
+
+  const bluePoint = new THREE.PointLight(0x3b82f6, 2, 30);
+  bluePoint.position.set(-9, 10, -6);
+  scene.add(bluePoint);
+
+  // ── Platform ───────────────────────────────────────────────────────────
+  const platMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(PLATFORM_W, PLATFORM_H, PLATFORM_D),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.85, metalness: 0.1 })
+  );
+  platMesh.position.y = PLATFORM_TOP - PLATFORM_H / 2;
+  platMesh.receiveShadow = true;
+  scene.add(platMesh);
+
+  // Grid on top of platform
+  const grid = new THREE.GridHelper(PLATFORM_W, 6, 0x4c1d95, 0x1f1f40);
+  grid.position.y = PLATFORM_TOP + 0.002;
+  scene.add(grid);
+
+  // Glowing platform edge
+  const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(PLATFORM_W, PLATFORM_H, PLATFORM_D));
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.5 });
+  const edges   = new THREE.LineSegments(edgeGeo, edgeMat);
+  edges.position.y = PLATFORM_TOP - PLATFORM_H / 2;
+  scene.add(edges);
+
+  // Drop-shadow indicator (shows where swinging chair will land)
+  const shadowDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.65, 24),
+    new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+  );
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = PLATFORM_TOP + 0.005;
+  scene.add(shadowDisc);
+
+  // ── Physics world ──────────────────────────────────────────────────────
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -26, 0) });
+  world.broadphase   = new CANNON.NaiveBroadphase();
+  world.allowSleep   = true;
+  world.defaultContactMaterial.friction    = 0.55;
+  world.defaultContactMaterial.restitution = 0.08;
+
+  // Platform body
+  const platBody = new CANNON.Body({
+    mass: 0,
+    shape: new CANNON.Box(new CANNON.Vec3(PLATFORM_W / 2, PLATFORM_H / 2, PLATFORM_D / 2)),
+    position: new CANNON.Vec3(0, PLATFORM_TOP - PLATFORM_H / 2, 0),
+  });
+  world.addBody(platBody);
+
+  // ── Chair mesh factory ─────────────────────────────────────────────────
+  function createChairMesh(color) {
+    const group = new THREE.Group();
+
+    const mainMat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05 });
+    const glowMat = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.4,
+      metalness: 0.2,
+      emissive: color,
+      emissiveIntensity: 0.22,
+    });
+
+    function box(w, h, d, x, y, z, mat = mainMat) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow    = true;
+      m.receiveShadow = true;
+      group.add(m);
+    }
+
+    // Back legs (full height, emissive)
+    box(0.07, 0.90, 0.07, -0.43,  0.00, -0.36, glowMat);
+    box(0.07, 0.90, 0.07,  0.43,  0.00, -0.36, glowMat);
+    // Front legs
+    box(0.07, 0.38, 0.07, -0.43, -0.21,  0.36, mainMat);
+    box(0.07, 0.38, 0.07,  0.43, -0.21,  0.36, mainMat);
+    // Seat
+    box(0.95, 0.09, 0.80,  0.00,  0.00,  0.02, mainMat);
+    // Back panel
+    box(0.81, 0.40, 0.07,  0.00,  0.24, -0.36, mainMat);
+    // Top rail
+    box(0.95, 0.08, 0.07,  0.00,  0.41, -0.36, glowMat);
+    // Front crossbar
+    box(0.79, 0.05, 0.05,  0.00, -0.38,  0.36, mainMat);
+    // Side crossbars
+    box(0.05, 0.05, 0.62, -0.43, -0.30,  0.02, mainMat);
+    box(0.05, 0.05, 0.62,  0.43, -0.30,  0.02, mainMat);
+
+    return group;
+  }
+
+  // ── Chair physics body ─────────────────────────────────────────────────
+  function createChairBody(type = CANNON.Body.KINEMATIC) {
+    const body = new CANNON.Body({
+      mass: type === CANNON.Body.DYNAMIC ? 1 : 0,
+      type,
+      shape: new CANNON.Box(new CANNON.Vec3(CHAIR_HX, CHAIR_HY, CHAIR_HZ)),
+      linearDamping:  0.45,
+      angularDamping: 0.75,
+      sleepTimeLimit: 0.5,
+      sleepSpeedLimit: 0.3,
+    });
+    return body;
+  }
+
+  // ── Spawn swinging chair ───────────────────────────────────────────────
+  function spawnSwing() {
+    const color = CHAIR_COLORS[score % CHAIR_COLORS.length];
+    const mesh  = createChairMesh(color);
+    const body  = createChairBody(CANNON.Body.KINEMATIC);
+
+    const y = stackTopY + SPAWN_ABOVE;
+    body.position.set(0, y, 0);
+    mesh.position.set(0, y, 0);
+
+    scene.add(mesh);
+    world.addBody(body);
+
+    swingObj = { mesh, body };
+    swingT   = 0;
+    swingRot = 0;
+    gameState = 'playing';
+
+    // Show drop shadow
+    shadowDisc.material.opacity = 0.28;
+    shadowDisc.position.y = stackTopY + 0.01;
+  }
+
+  // ── Drop ───────────────────────────────────────────────────────────────
+  function drop() {
+    if (gameState !== 'playing' || !swingObj) return;
+
+    const { mesh, body } = swingObj;
+    swingObj = null;
+
+    body.type = CANNON.Body.DYNAMIC;
+    body.mass = 1;
+    body.updateMassProperties();
+    body.wakeUp();
+
+    // Tiny random spin for life
+    body.angularVelocity.set(
+      (Math.random() - 0.5) * 0.6,
+      (Math.random() - 0.5) * 0.2,
+      (Math.random() - 0.5) * 0.6
+    );
+
+    dropBody = body;
+    dropMesh = mesh;
+    settleTimer = 0;
+    gameState = 'settling';
+
+    // Hide drop shadow
+    shadowDisc.material.opacity = 0;
+
+    // Hint fades out once player knows how to drop
+    if (score > 0) document.getElementById('hint').style.opacity = '0';
+  }
+
+  // ── Stack top ──────────────────────────────────────────────────────────
+  function computeStackTop() {
+    let max = PLATFORM_TOP;
+    placedBodies.forEach(b => {
+      const top = b.position.y + CHAIR_HY;
+      if (top > max) max = top;
+    });
+    return max;
+  }
+
+  // ── Game over ──────────────────────────────────────────────────────────
+  function triggerGameOver() {
+    if (gameState === 'gameover') return;
+    gameState = 'gameover';
+
+    if (score > bestScore) bestScore = score;
+
+    const height = Math.round(stackTopY * 10) / 10;
+    document.getElementById('ov-title').textContent    = score === 0 ? '😬 No Chairs?' : '💥 Stack Fell!';
+    document.getElementById('stat-score').textContent  = score;
+    document.getElementById('stat-height').textContent = height + 'm';
+    document.getElementById('stat-best').textContent   = bestScore;
+    document.getElementById('ov-stats').style.display  = 'flex';
+    document.getElementById('ov-sub').textContent      = 'Better luck next time.';
+    document.getElementById('ov-btn').textContent      = 'Try Again';
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+
+  // ── Start / reset ──────────────────────────────────────────────────────
+  function startGame() {
+    // Clean up physics
+    placedBodies.forEach(b => world.removeBody(b));
+    if (swingObj)  { world.removeBody(swingObj.body);  scene.remove(swingObj.mesh);  }
+    if (dropBody)  { world.removeBody(dropBody);        scene.remove(dropMesh);       }
+
+    // Clean up visuals
+    placedMeshes.forEach(m => scene.remove(m));
+
+    placedBodies = [];
+    placedMeshes = [];
+    swingObj     = null;
+    dropBody     = null;
+    dropMesh     = null;
+    score        = 0;
+    stackTopY    = PLATFORM_TOP;
+    settleTimer  = 0;
+
+    camera.position.set(0, 7, 16);
+    camTarget.set(0, 3, 0);
+    camTargetGoal.set(0, 3, 0);
+    purplePoint.position.set(0, 1.5, 0);
+
+    updateHUD();
+    document.getElementById('hint').style.opacity = '1';
+    document.getElementById('overlay').classList.add('hidden');
+
+    spawnSwing();
+  }
+
+  // ── Input ──────────────────────────────────────────────────────────────
+  function handleAction() {
+    if (gameState === 'idle' || gameState === 'gameover') {
+      startGame();
+    } else if (gameState === 'playing') {
+      drop();
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleAction(); }
+  });
+  window.addEventListener('click', e => {
+    if (e.target.closest('#overlay')) return;
+    handleAction();
+  });
+  window.addEventListener('touchend', e => {
+    if (e.target.closest('#overlay')) return;
+    e.preventDefault();
+    handleAction();
+  }, { passive: false });
+  document.getElementById('ov-btn').addEventListener('click', startGame);
+
+  // ── HUD ────────────────────────────────────────────────────────────────
+  function updateHUD() {
+    document.getElementById('score-val').textContent  = score;
+    document.getElementById('height-val').textContent = (Math.round(stackTopY * 10) / 10).toFixed(1) + 'm';
+  }
+
+  // ── Main loop ──────────────────────────────────────────────────────────
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (gameState === 'playing' || gameState === 'settling') {
+
+      // Physics step
+      world.step(1 / 60, dt, 3);
+
+      // Sync placed chairs
+      placedMeshes.forEach((mesh, i) => {
+        mesh.position.copy(placedBodies[i].position);
+        mesh.quaternion.copy(placedBodies[i].quaternion);
+      });
+
+      // Check if any placed chair fell off
+      for (const b of placedBodies) {
+        if (b.position.y < DEATH_Y) { triggerGameOver(); return; }
+      }
+
+      // ── Swinging chair ──
+      if (gameState === 'playing' && swingObj) {
+        swingT += dt;
+
+        const speed = Math.min(SWING_SPD_0 + score * 0.1, SWING_SPD_MAX);
+        const x     = Math.sin(swingT * speed) * SWING_AMP;
+
+        swingRot += dt * SWING_ROT_SPEED;
+
+        // Move kinematic body
+        swingObj.body.position.set(x, stackTopY + SPAWN_ABOVE, 0);
+        swingObj.body.velocity.set(0, 0, 0);
+
+        const q = new CANNON.Quaternion();
+        q.setFromEuler(0, swingRot, 0);
+        swingObj.body.quaternion.copy(q);
+
+        // Sync mesh
+        swingObj.mesh.position.copy(swingObj.body.position);
+        swingObj.mesh.quaternion.copy(swingObj.body.quaternion);
+
+        // Drop shadow tracks chair x
+        shadowDisc.position.x = x;
+      }
+
+      // ── Falling / settling chair ──
+      if (gameState === 'settling' && dropBody) {
+        dropMesh.position.copy(dropBody.position);
+        dropMesh.quaternion.copy(dropBody.quaternion);
+
+        if (dropBody.position.y < DEATH_Y) { triggerGameOver(); return; }
+
+        const vel    = dropBody.velocity.length();
+        const angVel = dropBody.angularVelocity.length();
+        const still  = vel < SETTLE_VEL && angVel < SETTLE_VEL;
+
+        if (still && dropBody.position.y > -0.5) {
+          settleTimer += dt;
+          if (settleTimer >= SETTLE_TIME) {
+            // ── Chair placed! ──
+            score++;
+            placedBodies.push(dropBody);
+            placedMeshes.push(dropMesh);
+            dropBody = null;
+            dropMesh = null;
+
+            stackTopY = computeStackTop();
+            updateHUD();
+
+            // Raise shadow disc to new stack top
+            shadowDisc.position.y = stackTopY + 0.005;
+
+            spawnSwing();
+          }
+        } else {
+          settleTimer = 0;
+        }
+      }
+
+      // ── Camera follow ──
+      const goalY    = Math.max(7,  stackTopY + 8);
+      const lookY    = Math.max(3,  stackTopY + 1.5);
+      camera.position.y += (goalY - camera.position.y) * 0.025;
+      camTargetGoal.set(0, lookY, 0);
+      camTarget.lerp(camTargetGoal, 0.025);
+      camera.lookAt(camTarget);
+
+      // Purple light follows stack
+      purplePoint.position.y = stackTopY + 1.5;
+      sun.shadow.camera.top  = Math.max(80, stackTopY + 30);
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────────────
+  animate();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#1a0a2e"/>
+      <stop offset="100%" stop-color="#0a0a14"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-sm">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#bg)"/>
+
+  <!-- Isometric grid floor -->
+  <g stroke="#1f1f40" stroke-width="0.8" opacity="0.9">
+    <!-- horizontal lines -->
+    <line x1="60"  y1="200" x2="580" y2="200"/>
+    <line x1="60"  y1="220" x2="580" y2="220"/>
+    <line x1="60"  y1="240" x2="580" y2="240"/>
+    <line x1="60"  y1="260" x2="580" y2="260"/>
+    <line x1="60"  y1="280" x2="580" y2="280"/>
+    <!-- vertical lines -->
+    <line x1="100" y1="196" x2="100" y2="284"/>
+    <line x1="140" y1="196" x2="140" y2="284"/>
+    <line x1="180" y1="196" x2="180" y2="284"/>
+    <line x1="220" y1="196" x2="220" y2="284"/>
+    <line x1="260" y1="196" x2="260" y2="284"/>
+    <line x1="300" y1="196" x2="300" y2="284"/>
+    <line x1="340" y1="196" x2="340" y2="284"/>
+    <line x1="380" y1="196" x2="380" y2="284"/>
+    <line x1="420" y1="196" x2="420" y2="284"/>
+    <line x1="460" y1="196" x2="460" y2="284"/>
+    <line x1="500" y1="196" x2="500" y2="284"/>
+    <line x1="540" y1="196" x2="540" y2="284"/>
+  </g>
+
+  <!-- Obstacle blocks -->
+  <g filter="url(#glow-sm)">
+    <!-- center cluster -->
+    <rect x="282" y="172" width="36" height="52" rx="2" fill="#2e1a58"/>
+    <rect x="282" y="170" width="36" height="6"  rx="1" fill="#7c3aed" opacity="0.7"/>
+    <rect x="322" y="180" width="36" height="44" rx="2" fill="#281a48"/>
+    <rect x="322" y="178" width="36" height="6"  rx="1" fill="#7c3aed" opacity="0.6"/>
+    <!-- left block -->
+    <rect x="162" y="206" width="34" height="38" rx="2" fill="#1e1a38"/>
+    <rect x="162" y="204" width="34" height="6"  rx="1" fill="#7c3aed" opacity="0.5"/>
+    <!-- right block -->
+    <rect x="442" y="212" width="34" height="32" rx="2" fill="#2e1a58"/>
+    <rect x="442" y="210" width="34" height="6"  rx="1" fill="#7c3aed" opacity="0.55"/>
+    <!-- small blocks -->
+    <rect x="215" y="230" width="26" height="24" rx="2" fill="#1e1a38"/>
+    <rect x="215" y="228" width="26" height="5"  rx="1" fill="#7c3aed" opacity="0.45"/>
+    <rect x="395" y="225" width="28" height="27" rx="2" fill="#281a48"/>
+    <rect x="395" y="223" width="28" height="5"  rx="1" fill="#7c3aed" opacity="0.5"/>
+  </g>
+
+  <!-- Player 1 (purple, left side) -->
+  <g filter="url(#glow)" transform="translate(130, 240)">
+    <!-- body -->
+    <ellipse cx="0" cy="-18" rx="10" ry="24" fill="#a78bfa"/>
+    <!-- head -->
+    <circle cx="0" cy="-48" r="10" fill="#a78bfa"/>
+    <!-- bow -->
+    <rect x="12" y="-36" width="4" height="26" rx="2" fill="#78350f"/>
+    <ellipse cx="0" cy="-18" rx="10" ry="24" fill="#a78bfa" opacity="0.3"/>
+  </g>
+
+  <!-- Player 2 (red, right — shown as silhouette/hidden) -->
+  <g filter="url(#glow)" transform="translate(510, 235)" opacity="0.35">
+    <ellipse cx="0" cy="-18" rx="10" ry="24" fill="#f87171"/>
+    <circle cx="0" cy="-48" r="10" fill="#f87171"/>
+    <rect x="-16" y="-36" width="4" height="26" rx="2" fill="#78350f"/>
+    <!-- question mark overlay -->
+  </g>
+  <text x="510" y="198" font-family="monospace" font-size="22" font-weight="bold" fill="#f87171" text-anchor="middle" opacity="0.55">?</text>
+
+  <!-- Arrow in flight with arc -->
+  <g filter="url(#glow)">
+    <path d="M 148 192 Q 320 100 490 205" stroke="#fde68a" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+    <!-- arrowhead -->
+    <polygon points="490,205 478,196 484,210" fill="#fbbf24"/>
+  </g>
+
+  <!-- Distance indicator -->
+  <rect x="244" y="132" width="152" height="28" rx="6" fill="rgba(0,0,0,0.6)"/>
+  <text x="320" y="151" font-family="monospace" font-size="12" fill="#fde68a" text-anchor="middle">Arrow landed 45m away</text>
+
+  <!-- HUD -->
+  <rect x="14" y="14" width="90" height="26" rx="5" fill="rgba(0,0,0,0.6)"/>
+  <text x="59" y="31" font-family="monospace" font-size="10" fill="#a78bfa" text-anchor="middle" font-weight="bold">Player 1</text>
+
+  <rect x="536" y="14" width="90" height="26" rx="5" fill="rgba(0,0,0,0.6)"/>
+  <text x="581" y="31" font-family="monospace" font-size="10" fill="#f87171" text-anchor="middle" font-weight="bold">Player 2</text>
+
+  <!-- Phase badge -->
+  <rect x="257" y="14" width="126" height="26" rx="5" fill="rgba(124,58,237,0.25)" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.5"/>
+  <text x="320" y="31" font-family="monospace" font-size="10" fill="#a78bfa" text-anchor="middle" letter-spacing="2">🎯 AIM PHASE</text>
+
+  <!-- Steps dots -->
+  <circle cx="299" cy="308" r="5" fill="#7c3aed"/>
+  <circle cx="319" cy="308" r="5" fill="#27272a"/>
+  <circle cx="339" cy="308" r="5" fill="#27272a"/>
+  <text x="320" y="327" font-family="monospace" font-size="9" fill="#4b5563" text-anchor="middle" letter-spacing="2">STEPS</text>
+
+  <!-- Title -->
+  <text x="320" y="352" font-family="monospace" font-size="20" font-weight="bold" fill="rgba(255,255,255,0.88)" text-anchor="middle" letter-spacing="-0.5">ARCHER DUEL</text>
+</svg>

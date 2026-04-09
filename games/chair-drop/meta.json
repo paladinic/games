@@ -1,0 +1,7 @@
+{
+  "title": "Chair Drop",
+  "description": "Drop chairs onto the platform one by one. How high can you stack before one falls?",
+  "tags": ["3d", "physics", "arcade", "three.js"],
+  "icon": "🪑",
+  "author": "vibe"
+}

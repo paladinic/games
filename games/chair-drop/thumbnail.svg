@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#1a0a2e"/>
+      <stop offset="100%" stop-color="#0d0d0d"/>
+    </radialGradient>
+    <filter id="glow-lg">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-sm">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="platform-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2d1b6e"/>
+      <stop offset="100%" stop-color="#1a1a2e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="640" height="360" fill="url(#bg)"/>
+
+  <!-- Atmosphere glow -->
+  <ellipse cx="320" cy="280" rx="200" ry="60" fill="rgba(124,58,237,0.12)"/>
+
+  <!-- Platform -->
+  <rect x="160" y="270" width="320" height="20" rx="3" fill="url(#platform-grad)" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.6"/>
+  <!-- Platform grid lines -->
+  <g stroke="#4c1d95" stroke-width="0.5" opacity="0.6">
+    <line x1="213" y1="270" x2="213" y2="290"/>
+    <line x1="266" y1="270" x2="266" y2="290"/>
+    <line x1="320" y1="270" x2="320" y2="290"/>
+    <line x1="374" y1="270" x2="374" y2="290"/>
+    <line x1="427" y1="270" x2="427" y2="290"/>
+  </g>
+
+  <!-- Chair 1 (bottom, on platform) - purple -->
+  <g transform="translate(260, 220)" filter="url(#glow-sm)">
+    <!-- back legs -->
+    <rect x="0"  y="-38" width="5" height="58" rx="1" fill="#6d28d9"/>
+    <rect x="75" y="-38" width="5" height="58" rx="1" fill="#6d28d9"/>
+    <!-- front legs -->
+    <rect x="0"  y="-2"  width="5" height="22" rx="1" fill="#5b21b6"/>
+    <rect x="75" y="-2"  width="5" height="22" rx="1" fill="#5b21b6"/>
+    <!-- seat -->
+    <rect x="-3" y="-4"  width="81" height="8" rx="2" fill="#7c3aed"/>
+    <!-- back panel -->
+    <rect x="0"  y="-34" width="80" height="28" rx="2" fill="#6d28d9"/>
+    <!-- top rail -->
+    <rect x="-2" y="-40" width="84" height="6" rx="2" fill="#a78bfa"/>
+  </g>
+
+  <!-- Chair 2 (slightly tilted, on chair 1) - violet -->
+  <g transform="translate(255, 162) rotate(-4)" filter="url(#glow-sm)">
+    <rect x="0"  y="-38" width="5" height="58" rx="1" fill="#7e22ce"/>
+    <rect x="75" y="-38" width="5" height="58" rx="1" fill="#7e22ce"/>
+    <rect x="0"  y="-2"  width="5" height="22" rx="1" fill="#6d28d9"/>
+    <rect x="75" y="-2"  width="5" height="22" rx="1" fill="#6d28d9"/>
+    <rect x="-3" y="-4"  width="81" height="8" rx="2" fill="#8b5cf6"/>
+    <rect x="0"  y="-34" width="80" height="28" rx="2" fill="#7c3aed"/>
+    <rect x="-2" y="-40" width="84" height="6" rx="2" fill="#c4b5fd"/>
+  </g>
+
+  <!-- Chair 3 (more tilted, on top) - bright purple -->
+  <g transform="translate(262, 104) rotate(7)" filter="url(#glow-sm)">
+    <rect x="0"  y="-38" width="5" height="58" rx="1" fill="#5b21b6"/>
+    <rect x="75" y="-38" width="5" height="58" rx="1" fill="#5b21b6"/>
+    <rect x="0"  y="-2"  width="5" height="22" rx="1" fill="#4f46e5"/>
+    <rect x="75" y="-2"  width="5" height="22" rx="1" fill="#4f46e5"/>
+    <rect x="-3" y="-4"  width="81" height="8" rx="2" fill="#7c3aed"/>
+    <rect x="0"  y="-34" width="80" height="28" rx="2" fill="#6d28d9"/>
+    <rect x="-2" y="-40" width="84" height="6" rx="2" fill="#a78bfa"/>
+  </g>
+
+  <!-- Falling/dropping chair (top, swinging) - bright glow -->
+  <g transform="translate(380, 72) rotate(-18)" filter="url(#glow-lg)">
+    <rect x="0"  y="-38" width="5" height="58" rx="1" fill="#a855f7"/>
+    <rect x="75" y="-38" width="5" height="58" rx="1" fill="#a855f7"/>
+    <rect x="0"  y="-2"  width="5" height="22" rx="1" fill="#8b5cf6"/>
+    <rect x="75" y="-2"  width="5" height="22" rx="1" fill="#8b5cf6"/>
+    <rect x="-3" y="-4"  width="81" height="8" rx="2" fill="#c084fc"/>
+    <rect x="0"  y="-34" width="80" height="28" rx="2" fill="#9333ea"/>
+    <rect x="-2" y="-40" width="84" height="6" rx="2" fill="#e879f9"/>
+  </g>
+
+  <!-- Drop shadow indicator -->
+  <ellipse cx="320" cy="272" rx="45" ry="5" fill="rgba(124,58,237,0.35)"/>
+
+  <!-- Motion lines on falling chair -->
+  <g stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" opacity="0.5">
+    <line x1="430" y1="55" x2="420" y2="90"/>
+    <line x1="445" y1="60" x2="435" y2="95"/>
+    <line x1="460" y1="65" x2="450" y2="100"/>
+  </g>
+
+  <!-- HUD elements -->
+  <rect x="18" y="14" width="100" height="28" rx="6" fill="rgba(0,0,0,0.55)"/>
+  <text x="68" y="26" font-family="monospace" font-size="9" fill="#6b7280" text-anchor="middle" text-transform="uppercase">CHAIRS</text>
+  <text x="68" y="38" font-family="monospace" font-size="13" font-weight="bold" fill="#a78bfa" text-anchor="middle">3</text>
+
+  <rect x="522" y="14" width="100" height="28" rx="6" fill="rgba(0,0,0,0.55)"/>
+  <text x="572" y="26" font-family="monospace" font-size="9" fill="#6b7280" text-anchor="middle">HEIGHT</text>
+  <text x="572" y="38" font-family="monospace" font-size="13" font-weight="bold" fill="#a78bfa" text-anchor="middle">2.7m</text>
+
+  <!-- Title -->
+  <text x="320" y="332" font-family="monospace" font-size="22" font-weight="bold" fill="rgba(255,255,255,0.88)" text-anchor="middle" letter-spacing="-0.5">CHAIR DROP</text>
+  <text x="320" y="351" font-family="monospace" font-size="10" fill="rgba(124,58,237,0.85)" text-anchor="middle" letter-spacing="4">STACK · WOBBLE · FALL</text>
+</svg>

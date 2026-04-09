@@ -1,0 +1,7 @@
+{
+  "title": "Neon Snake",
+  "description": "Classic snake with a neon twist. Eat, grow, don't die.",
+  "tags": ["arcade", "canvas", "classic", "one-button"],
+  "icon": "🐍",
+  "author": "vibe"
+}

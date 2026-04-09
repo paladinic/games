@@ -1,0 +1,7 @@
+{
+  "title": "My Game",
+  "description": "A short one-liner about what this game is.",
+  "tags": ["arcade", "canvas"],
+  "icon": "🎮",
+  "author": "you"
+}

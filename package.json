@@ -1,0 +1,11 @@
+{
+  "name": "vibe-games-gallery",
+  "version": "1.0.0",
+  "description": "A gallery of vibe-coded browser games",
+  "scripts": {
+    "manifest": "node scripts/build-manifest.js",
+    "serve": "npx serve . -p 3000",
+    "dev": "node scripts/build-manifest.js && npx serve . -p 3000"
+  },
+  "devDependencies": {}
+}

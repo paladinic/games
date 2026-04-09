@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Game</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d0d0d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: monospace;
+      color: #fff;
+    }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <!--
+    Useful CDN links — uncomment what you need:
+
+    Three.js
+    <script src="https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js" type="module"></script>
+
+    Or via importmap:
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js" } }
+    </script>
+  -->
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ── Your game loop ──────────────────────────────────────
+    function update(dt) {
+      // game logic here
+    }
+
+    function draw() {
+      ctx.fillStyle = '#0d0d0d';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#7c3aed';
+      ctx.font = '24px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Hello, game!', canvas.width / 2, canvas.height / 2);
+    }
+
+    let last = 0;
+    function loop(ts) {
+      const dt = (ts - last) / 1000;
+      last = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
